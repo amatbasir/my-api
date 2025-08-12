@@ -1,0 +1,45 @@
+version: '3.8'
+
+services:
+  my-api:
+    build: .
+    ports:
+      - "3000:3000"
+    volumes:
+      - .:/app
+      - /app/node_modules
+    depends_on:
+      - solace
+      - jaeger
+    environment:
+      SOLACE_HOST: solace
+      SOLACE_VPN: default
+      SOLACE_USERNAME: admin
+      SOLACE_PASSWORD: admin
+      OTEL_SERVICE_NAME: 'my-api-service'
+      OTEL_EXPORTER_JAEGER_ENDPOINT: 'http://jaeger:6832' # Konfigurasi OpenTelemetry
+
+  solace:
+    image: solace/solace-pubsub-standard:latest
+    ports:
+      - "8080:8080"
+      - "55555:55555"
+      - "8008:8008"
+      - "55003:55003"
+      - "5672:5672"
+      - "9000:9000"
+    volumes:
+      - solace-data:/usr/sw/var/
+    environment:
+      - "username_admin_globalaccesslevel=admin"
+      - "username_admin_password=admin"
+
+  jaeger:
+    image: jaegertracing/all-in-one:latest
+    ports:
+      - "6831:6831/udp" # JAEGER_AGENT_HOST
+      - "16686:16686" # JAEGER_UI
+    restart: always
+
+volumes:
+  solace-data:
